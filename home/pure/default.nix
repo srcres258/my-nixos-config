@@ -132,7 +132,7 @@ in
 
     poppler-utils
 
-    jmtpfs
+    go-mtpfs
 
     inxi
 
@@ -214,7 +214,7 @@ in
     lldb
 
     # Rocq language
-    (coq.withPackages (ps: [
+    (rocq-core.withPackages (ps: [
       ps.stdlib
     ]))
   ] ++ (with nur.repos.srcres258; [

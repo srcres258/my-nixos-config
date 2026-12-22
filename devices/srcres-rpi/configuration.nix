@@ -114,15 +114,12 @@
 
   # Keep the journal in /run (tmpfs) instead of /var/log so log traffic never
   # reaches the card. Trade-off: logs from before a reboot are gone, which also
-  # means a crash that needs post-mortem debugging leaves no trace. Drop the
-  # `storage` line (journald then defaults to `auto`) if that matters more than
-  # card wear.
-  services.journald = {
-    storage = "volatile";
-    extraConfig = ''
-      RuntimeMaxUse=64M
-      RuntimeMaxFileSize=8M
-    '';
+  # means a crash that needs post-mortem debugging leaves no trace. Set
+  # `Storage = "persistent"` if that matters more than card wear.
+  services.journald.settings.Journal = {
+    Storage = "volatile";
+    RuntimeMaxUse = "64M";
+    RuntimeMaxFileSize = "8M";
   };
 
   # No on-disk swap; compress spare pages into a zram device instead. 25% of
