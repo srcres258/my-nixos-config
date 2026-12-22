@@ -43,7 +43,10 @@
 
     yazi.url = "github:sxyazi/yazi";
 
-    zpaper.url = "git+https://codeberg.org/srcres258/zpaper.git?ref=refs/tags/v0.1.4";
+    zpaper = {
+      url = "git+https://github.com/srcres258/zpaper.git?ref=refs/tags/v0.1.5";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     pi.url = "github:earendil-works/pi";
 

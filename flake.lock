@@ -233,22 +233,6 @@
         "type": "github"
       }
     },
-    "nixpkgs_4": {
-      "locked": {
-        "lastModified": 1781074563,
-        "narHash": "sha256-md8WlXOlfnIeHeOScMTTHFyf2d6iaTwPl2apR5EQ3P4=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "9ae611a455b90cf061d8f332b977e387bda8e1ca",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "ref": "nixos-unstable",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
     "nur": {
       "inputs": {
         "flake-parts": "flake-parts",
@@ -424,21 +408,23 @@
     },
     "zpaper": {
       "inputs": {
-        "nixpkgs": "nixpkgs_4"
+        "nixpkgs": [
+          "nixpkgs"
+        ]
       },
       "locked": {
-        "lastModified": 1782142188,
-        "narHash": "sha256-ftYC0eN7Jd4Wtg1SPw63yYlcj4DpSPuo8C42PvS0f1c=",
-        "ref": "refs/tags/v0.1.4",
-        "rev": "1a20b187f94c7d2f099bc59bb97cae26b4a66aeb",
-        "revCount": 15,
+        "lastModified": 1797935065,
+        "narHash": "sha256-CcZ8AIcsMVdwpV3XIofVbXFBtzM1WEz0KyYJ6rryDmY=",
+        "ref": "refs/tags/v0.1.5",
+        "rev": "22eda78a74c9ff4cc182d7d519a4f20143de75b8",
+        "revCount": 17,
         "type": "git",
-        "url": "https://codeberg.org/srcres258/zpaper.git"
+        "url": "https://github.com/srcres258/zpaper.git"
       },
       "original": {
-        "ref": "refs/tags/v0.1.4",
+        "ref": "refs/tags/v0.1.5",
         "type": "git",
-        "url": "https://codeberg.org/srcres258/zpaper.git"
+        "url": "https://github.com/srcres258/zpaper.git"
       }
     }
   },
