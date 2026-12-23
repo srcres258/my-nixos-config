@@ -413,16 +413,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1797935065,
-        "narHash": "sha256-CcZ8AIcsMVdwpV3XIofVbXFBtzM1WEz0KyYJ6rryDmY=",
-        "ref": "refs/tags/v0.1.5",
-        "rev": "22eda78a74c9ff4cc182d7d519a4f20143de75b8",
-        "revCount": 17,
+        "lastModified": 1798018288,
+        "narHash": "sha256-111F72jq0SJgsrGKtbHAEzB9gWtig6aiIZrWVE2Qh+A=",
+        "ref": "refs/tags/v0.1.6",
+        "rev": "c9c6105a3dc58ed41f2beecd475b8dad76fedc93",
+        "revCount": 19,
         "type": "git",
         "url": "https://github.com/srcres258/zpaper.git"
       },
       "original": {
-        "ref": "refs/tags/v0.1.5",
+        "ref": "refs/tags/v0.1.6",
         "type": "git",
         "url": "https://github.com/srcres258/zpaper.git"
       }

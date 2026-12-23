@@ -44,7 +44,7 @@
     yazi.url = "github:sxyazi/yazi";
 
     zpaper = {
-      url = "git+https://github.com/srcres258/zpaper.git?ref=refs/tags/v0.1.5";
+      url = "git+https://github.com/srcres258/zpaper.git?ref=refs/tags/v0.1.6";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
