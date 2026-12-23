@@ -45,6 +45,7 @@ let
     pi-furry-partner = pkgs.nur.repos.srcres258.pi-furry-partner-hd;
     pi-gpt-conv-decode =
       inputs.pi-gpt-conv-decode.packages.${system}.default;
+    "pi-gpg-signing.ts" = ./pi-gpg-signing.ts;
   };
 
   mkExtensionLink = name: source:

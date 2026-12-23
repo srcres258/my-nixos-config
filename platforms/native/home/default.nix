@@ -1,10 +1,13 @@
 { pkgs
+, lib
 , config
 , inputs
 , ...
-}: let
+}:
+let
   javaPkg = pkgs.javaPackages.compiler.temurin-bin.jdk-25;
-in {
+in
+{
   imports = [
     ./vscode.nix
     ./niri.nix
@@ -64,4 +67,8 @@ in {
   };
 
   programs.bluetuith.enable = true;
+
+  # Pi suspends its TUI while GnuPG's own pinentry asks for the passphrase.
+  # Keep the password out of Pi and show the prompt in the terminal instead.
+  services.gpg-agent.pinentry.package = lib.mkForce pkgs.pinentry-curses;
 }
