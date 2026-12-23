@@ -109,7 +109,7 @@ in
   ] ++ [
     espeak
 
-    haskellPackages.pandoc-crossref
+    haskellPackages.pandoc-crossref_0_3_25
 
     mediainfo
 
