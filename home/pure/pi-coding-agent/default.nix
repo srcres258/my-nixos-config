@@ -65,6 +65,11 @@ let
   piSettings = {
     defaultProvider = "deepseek";
     defaultModel = "deepseek-flash";
+
+    # Pin the npm package published from github.com/patlux/pi-chatgpt-limit.
+    # Using Pi's native package installer preserves the GitHub source as a
+    # manual fallback while keeping dependencies and updates npm-managed.
+    packages = [ "npm:pi-chatgpt-limit@0.3.1" ];
   };
   piSettingsBaseline = pkgs.writeText "pi-settings-baseline.json"
     (builtins.toJSON piSettings);
