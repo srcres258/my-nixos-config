@@ -1,12 +1,20 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { accessSync, closeSync, constants, openSync, readlinkSync, statSync } from "node:fs";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 const PROBE_TIMEOUT_MS = 5_000;
+const PINENTRY_TIMEOUT_MS = 60_000;
 const GPG_KEY = "user.signingkey";
+
+interface LiveTerminal {
+	name: string;
+	type: string;
+}
 
 interface UnlockAttempt {
 	code: number;
 	verified: boolean;
+	timedOut: boolean;
 }
 
 function hasGitCommit(command: string): boolean {
@@ -77,10 +85,91 @@ async function probeSigningKey(
 	return result.code === 0;
 }
 
+function liveTerminal(): LiveTerminal | undefined {
+	if (!process.stdin.isTTY || !process.stdout.isTTY || !process.stderr.isTTY) {
+		return undefined;
+	}
+
+	try {
+		const descriptors = [0, 1, 2].map((fd) => readlinkSync(`/proc/self/fd/${fd}`));
+		const [stdinTty, stdoutTty, stderrTty] = descriptors;
+		if (!stdinTty || stdinTty !== stdoutTty || stdinTty !== stderrTty) return undefined;
+		if (stdinTty.includes("(deleted)")) return undefined;
+		if (!stdinTty.startsWith("/dev/")) return undefined;
+
+		const stat = statSync(stdinTty);
+		if (!stat.isCharacterDevice()) return undefined;
+		accessSync(stdinTty, constants.R_OK | constants.W_OK);
+
+		return {
+			name: stdinTty,
+			type: process.env.TERM || "xterm",
+		};
+	} catch {
+		return undefined;
+	}
+}
+
 function refreshAgentTty(env: NodeJS.ProcessEnv): void {
 	spawnSync("gpg-connect-agent", ["updatestartuptty", "/bye"], {
 		stdio: "ignore",
 		env,
+		timeout: 2_000,
+	});
+}
+
+function runGpgWithPinentry(
+	args: string[],
+	cwd: string,
+	env: NodeJS.ProcessEnv,
+	terminal: LiveTerminal,
+): Promise<UnlockAttempt> {
+	return new Promise((resolve) => {
+		let settled = false;
+		let timedOut = false;
+		let killTimer: ReturnType<typeof setTimeout> | undefined;
+		let timeoutTimer: ReturnType<typeof setTimeout> | undefined;
+		let ttyFd: number;
+
+		try {
+			ttyFd = openSync(terminal.name, "r+");
+		} catch {
+			resolve({ code: 1, verified: false, timedOut: false });
+			return;
+		}
+
+		const finish = (code: number) => {
+			if (settled) return;
+			settled = true;
+			if (timeoutTimer) clearTimeout(timeoutTimer);
+			if (killTimer) clearTimeout(killTimer);
+			closeSync(ttyFd);
+			resolve({ code, verified: false, timedOut });
+		};
+
+		let child: ReturnType<typeof spawn>;
+		try {
+			child = spawn("gpg", args, {
+				cwd,
+				env,
+				stdio: [ttyFd, ttyFd, ttyFd],
+			});
+		} catch {
+			closeSync(ttyFd);
+			resolve({ code: 1, verified: false, timedOut: false });
+			return;
+		}
+
+		child.once("error", () => finish(1));
+		child.once("close", (code) => finish(code ?? 1));
+
+		timeoutTimer = setTimeout(() => {
+			timedOut = true;
+			child.kill("SIGTERM");
+			killTimer = setTimeout(() => {
+				if (!settled) child.kill("SIGKILL");
+			}, 2_000);
+		}, PINENTRY_TIMEOUT_MS);
 	});
 }
 
@@ -90,32 +179,48 @@ async function unlockWithPinentry(
 	cwd: string,
 	refreshTty: boolean,
 ): Promise<UnlockAttempt> {
-	if (ctx.mode !== "tui") return { code: 1, verified: false };
+	const terminal = liveTerminal();
+	if (ctx.mode !== "tui" || !terminal) return { code: 1, verified: false, timedOut: false };
 
 	const result = await ctx.ui.custom<UnlockAttempt>(
 		(tui, _theme, _keybindings, done) => {
-			const env = { ...process.env };
-			if (refreshTty) refreshAgentTty(env);
+			const env = {
+				...process.env,
+				GPG_TTY: terminal.name,
+				TERM: terminal.type,
+			};
+			let completed = false;
+
+			const complete = (attempt: UnlockAttempt) => {
+				if (completed) return;
+				completed = true;
+				try {
+					tui.start();
+					tui.requestRender(true);
+				} finally {
+					done(attempt);
+				}
+			};
 
 			tui.stop();
-			let code = 1;
 			try {
-				const args = ["--pinentry-mode", "ask"];
+				if (refreshTty) refreshAgentTty(env);
+
+				const args = [
+					"--ttyname", terminal.name,
+					"--ttytype", terminal.type,
+					"--pinentry-mode", "ask",
+				];
 				if (key) args.push("--local-user", key);
 				args.push("--detach-sign", "--output", "/dev/null", "/dev/null");
 
-				const processResult = spawnSync("gpg", args, {
-					cwd,
-					env,
-					stdio: "inherit",
-				});
-				code = processResult.status ?? 1;
-			} finally {
-				tui.start();
-				tui.requestRender(true);
+				void runGpgWithPinentry(args, cwd, env, terminal)
+					.then(complete)
+					.catch(() => complete({ code: 1, verified: false, timedOut: false }));
+			} catch {
+				complete({ code: 1, verified: false, timedOut: false });
 			}
 
-			done({ code, verified: false });
 			return { render: () => [], invalidate: () => {} };
 		},
 		{
@@ -123,7 +228,7 @@ async function unlockWithPinentry(
 		},
 	);
 
-	return result ?? { code: 1, verified: false };
+	return result ?? { code: 1, verified: false, timedOut: false };
 }
 
 async function ensureSigningKeyUnlocked(
@@ -135,6 +240,14 @@ async function ensureSigningKeyUnlocked(
 
 	if (!ctx.hasUI || ctx.mode !== "tui") {
 		ctx.ui.notify("The GPG signing key is locked, and no interactive pinentry is available.", "error");
+		return false;
+	}
+
+	if (!liveTerminal()) {
+		ctx.ui.notify(
+			"The current Pi session has no live controlling TTY; restart Pi from an active terminal before signing.",
+			"error",
+		);
 		return false;
 	}
 
@@ -153,14 +266,18 @@ async function ensureSigningKeyUnlocked(
 	if (attempt.code === 0 && (await probeSigningKey(pi, key, ctx.cwd))) return true;
 
 	ctx.ui.notify(
-		"The first GPG pinentry attempt failed. Refreshing the agent TTY and retrying once.",
+		attempt.timedOut
+			? "GPG pinentry timed out. Refreshing the agent TTY and retrying once."
+			: "The first GPG pinentry attempt failed. Refreshing the agent TTY and retrying once.",
 		"warning",
 	);
 	attempt = await unlockWithPinentry(ctx, key, ctx.cwd, true);
 	if (attempt.code === 0 && (await probeSigningKey(pi, key, ctx.cwd))) return true;
 
 	ctx.ui.notify(
-		"Unable to unlock the GPG signing key after two attempts; the signed commit was not executed.",
+		attempt.timedOut
+			? "GPG pinentry timed out twice; the signed commit was not executed."
+			: "Unable to unlock the GPG signing key after two attempts; the signed commit was not executed.",
 		"error",
 	);
 	return false;
