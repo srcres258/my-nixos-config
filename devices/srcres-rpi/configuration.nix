@@ -71,23 +71,43 @@
   # vendor kernel is updated to 7.3 or later. nixos-hardware's kernel
   # definition replaces a passed kernelPatches argument, so extend the package
   # set it uses and let its existing conditional include the backport.
-  boot.kernelPackages = let
-    rpiPkgs = pkgs.extend (_: prev: {
-      kernelPatches = prev.kernelPatches // {
-        tools_128bit_types = {
-          name = "tools-add-128-bit-integer-types-for-aarch64";
-          patch = prev.fetchpatch {
-            url = "https://github.com/torvalds/linux/commit/10a47fb67340bca274276faf855d7d460afd9a7a.patch";
-            hash = "sha256-w6ZnvodW2kS3bqtZVvVN5qDt1Zc7fJvnywki3MBsER0=";
+  boot.kernelPackages =
+    let
+      rpiPkgs = pkgs.extend (_: prev: {
+        kernelPatches = prev.kernelPatches // {
+          tools_128bit_types = {
+            name = "tools-add-128-bit-integer-types-for-aarch64";
+            patch = prev.fetchpatch {
+              url = "https://github.com/torvalds/linux/commit/10a47fb67340bca274276faf855d7d460afd9a7a.patch";
+              hash = "sha256-w6ZnvodW2kS3bqtZVvVN5qDt1Zc7fJvnywki3MBsER0=";
+            };
           };
         };
-      };
-    });
-  in
+      });
+    in
     lib.mkForce (
       rpiPkgs.linuxPackagesFor (
         rpiPkgs.callPackage "${inputs.nixos-hardware}/raspberry-pi/common/kernel.nix" {
           rpiVersion = 4;
+          # This kernel is instantiated directly rather than as a top-level
+          # package, so programs.ccache.packageNames cannot select it. Use the
+          # official ccache stdenv explicitly for this derivation instead.
+          stdenv = rpiPkgs.ccacheStdenv.override {
+            extraConfig = ''
+              export CCACHE_COMPRESS=1
+              export CCACHE_SLOPPINESS=random_seed
+              export CCACHE_DIR=/var/cache/ccache
+              export CCACHE_UMASK=007
+              if [ ! -d "$CCACHE_DIR" ]; then
+                echo "ccache directory '$CCACHE_DIR' does not exist" >&2
+                exit 1
+              fi
+              if [ ! -w "$CCACHE_DIR" ]; then
+                echo "ccache directory '$CCACHE_DIR' is not writable" >&2
+                exit 1
+              fi
+            '';
+          };
         }
       )
     );
@@ -243,12 +263,20 @@
   # Remove nix-channel related tools & configs, we use flakes instead.
   nix.channel.enable = false;
 
+  # Keep compiler results across interrupted local kernel builds. The cache is
+  # outside the Nix store and is mounted into build sandboxes below.
+  programs.ccache = {
+    enable = true;
+    cacheDir = "/var/cache/ccache";
+  };
+
   nix.settings = {
     experimental-features = [ "nix-command" "flakes" ];
     trusted-users = [
       "root"
       "srcres"
     ];
+    extra-sandbox-paths = [ "/var/cache/ccache" ];
     substituters = [
       "https://mirrors.tuna.tsinghua.edu.cn/nix-channels/store"
       "https://mirrors.ustc.edu.cn/nix-channels/store"

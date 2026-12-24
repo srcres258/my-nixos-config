@@ -291,6 +291,10 @@
     #"https://mirror.sjtu.edu.cn/nix-channels/store"
   ];
 
+  # Allow local Nix builds to reuse the persistent compiler cache. The target
+  # Raspberry Pi configuration declares the same path for native board builds.
+  nix.settings.extra-sandbox-paths = [ "/var/cache/ccache" ];
+
   # Cachix: yazi, nur-packages-srcres258, and the CI-built aarch64 cache.
   # Drop the last entry from both lists if the cache is ever deleted.
   nix.settings.extra-substituters = [
