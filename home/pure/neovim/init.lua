@@ -512,13 +512,13 @@ vim.api.nvim_create_autocmd({ "BufWritePost" }, {
 })
 
 require('scrollbar').setup({
-    handelers = {
-        gitsigns = true, -- Requires gitsigns
-        search = true, -- Requires hlslens
+    providers = {
+        gitsigns = true,
+        search = true,
     },
     marks = {
         Search = {
-            color = "#CBA6F7",
+            highlight = { fg = "#CBA6F7" },
         },
         GitAdd = { text = "┃" },
         GitChange = { text = "┃" },
