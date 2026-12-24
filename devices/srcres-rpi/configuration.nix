@@ -65,6 +65,33 @@
   # Uncomment the next line to fall back to the mainline kernel instead.
   # boot.kernelPackages = pkgs.linuxPackages_latest;
 
+  # Linux 7.3 added the __u128 definition required by glibc 2.44's arm64 UAPI
+  # headers, but the Raspberry Pi 6.18 vendor kernel's BPF tools lack it.
+  # Backport Nixpkgs #581990 until it reaches the 26.11 stable channel or the
+  # vendor kernel is updated to 7.3 or later. nixos-hardware's kernel
+  # definition replaces a passed kernelPatches argument, so extend the package
+  # set it uses and let its existing conditional include the backport.
+  boot.kernelPackages = let
+    rpiPkgs = pkgs.extend (_: prev: {
+      kernelPatches = prev.kernelPatches // {
+        tools_128bit_types = {
+          name = "tools-add-128-bit-integer-types-for-aarch64";
+          patch = prev.fetchpatch {
+            url = "https://github.com/torvalds/linux/commit/10a47fb67340bca274276faf855d7d460afd9a7a.patch";
+            hash = "sha256-w6ZnvodW2kS3bqtZVvVN5qDt1Zc7fJvnywki3MBsER0=";
+          };
+        };
+      };
+    });
+  in
+    lib.mkForce (
+      rpiPkgs.linuxPackagesFor (
+        rpiPkgs.callPackage "${inputs.nixos-hardware}/raspberry-pi/common/kernel.nix" {
+          rpiVersion = 4;
+        }
+      )
+    );
+
   # boot.initrd.includeDefaultModules pulls in
   # nixos/modules/hardware/all-hardware.nix, which names a broad set of
   # modules that the vendor `linux-rpi` config does not build. The initrd
