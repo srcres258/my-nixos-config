@@ -71,6 +71,7 @@ let
     packages = [
       "npm:pi-chatgpt-limit@0.3.1"
       "npm:@ramarivera/pi-prompt-maestro@0.0.1"
+      "npm:pi-ask-user@0.18.0"
     ];
   };
   piSettingsBaseline = pkgs.writeText "pi-settings-baseline.json"
