@@ -283,11 +283,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793439344,
-        "narHash": "sha256-5mTPBGJTO9n80G2sihQt9Fr/jnJyKNATnFBMLLr+qwQ=",
+        "lastModified": 1798180481,
+        "narHash": "sha256-S2WLXtWzN8tErR1mDwU33YjLlUFldJAQpM2lkl14M0k=",
         "owner": "srcres258",
         "repo": "pi-gpt-conv-decode",
-        "rev": "170f1756f65b35b3b936ee45a8015bdf8fe192ce",
+        "rev": "f7edddd3542c5e23f608ea1c93c26f46dffd064d",
         "type": "github"
       },
       "original": {
