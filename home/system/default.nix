@@ -92,6 +92,12 @@
       "left click ungrabbed" = "no-op";
       "ctrl+shift+left release grabbed,ungrabbed" = "mouse_click_url";
     };
+
+    keybindings = {
+      # Pipe screen + scrollback into a read-only Neovim overlay, so the buffer
+      # can be browsed with Vim motions and copied with "+y.
+      "ctrl+shift+d" = "launch --type=overlay --stdin-source=@screen_scrollback nvim -R -";
+    };
   };
 
   programs.wofi = {
