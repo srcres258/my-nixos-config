@@ -100,6 +100,8 @@ in
 
     jadx
 
+    onefetch
+
     # thunderbird sets `meta.hydraPlatforms = [ ]`, so it is never substituted
     # from cache.nixos.org (on any platform) and always builds from source. On
     # an aarch64 SBC that single build dominates everything else in this
