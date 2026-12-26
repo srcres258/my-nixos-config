@@ -39,6 +39,7 @@
   environment.systemPackages = with pkgs; [
     docker-compose
     v4l-utils
+    sbctl
   ];
 
   # Allow normal users to mount NTFS filesystems.
