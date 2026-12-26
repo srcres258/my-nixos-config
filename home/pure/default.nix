@@ -148,6 +148,9 @@ in
     # AMD ROCm tools are x86-only; rocm-smi has no aarch64 build.
   ] ++ pkgs.lib.optionals (!pkgs.stdenv.hostPlatform.isAarch64) [
     rocmPackages.rocm-smi
+  ] ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [
+    # turbostat is built from the x86 kernel tree and is x86_64-only.
+    linuxPackages.turbostat
   ] ++ [
     # Nix language
     nixd
