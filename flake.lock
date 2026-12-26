@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795273965,
-        "narHash": "sha256-mZLG29ziQcINuY6gi0q9mfYTpsS5beV7V60Bcr96XSI=",
+        "lastModified": 1798246044,
+        "narHash": "sha256-+VcqaPAyzM0yL7Mhy29b3pDN8+MijiEETwCR2+j1Pzw=",
         "owner": "srcres258",
         "repo": "audiorelay",
-        "rev": "8f672db31c3f44890c853051104b530ba4abfd38",
+        "rev": "e0e63253a888cb0ff7841e6dacada31e8af4c659",
         "type": "github"
       },
       "original": {

@@ -32,7 +32,12 @@ let
         <queue-size>524288</queue-size>
         <client-timeout>30</client-timeout>
         <header-timeout>15</header-timeout>
-        <source-timeout>10</source-timeout>
+        <!-- On-demand mode stops the silent producer when a listener arrives,
+             and a real HLS feed must download its startup segments before it
+             writes to Icecast (measured ~8-9s upstream). A 10s timeout was too
+             close to that gap and could drop the persistent source, so leave a
+             larger margin. -->
+        <source-timeout>60</source-timeout>
         <burst-size>65535</burst-size>
       </limits>
 
@@ -110,6 +115,10 @@ in
     channels = 2;
     sampleRate = 48000;
     logLevel = "info";
+
+    # Default is 5s; 2s shortens the delay before a new listener wakes the
+    # upstream.
+    listenerPollInterval = "2s";
   };
 
   # Icecast is started before audiorelay so the first source connection does not
