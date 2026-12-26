@@ -17,9 +17,8 @@
     "${inputs.nixpkgs}/nixos/modules/installer/sd-card/sd-image-aarch64.nix"
 
     # Live audio relay (upstream HLS -> Ogg Opus) plus the local Icecast sink.
-    # Currently disabled: the module is kept for reference, but importing it
-    # enables audiorelay, the hand-written icecast service and opens TCP 8000.
-    # ./audiorelay.nix
+    # Enables audiorelay, the hand-written icecast service and opens TCP 8000.
+    ./audiorelay.nix
   ];
 
   # The Raspberry Pi GPU firmware cannot read extlinux.conf, so stage the
