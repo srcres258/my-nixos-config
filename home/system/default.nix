@@ -1,6 +1,7 @@
 { config
 , pkgs
 , lib
+, inputs
 , ...
 }: {
   imports = [
@@ -52,7 +53,10 @@
     wl-clipboard-rs
   ]) ++ (with pkgs.nur.repos; [
     #srcres258.lceda-pro
-  ]);
+  ])
+  # my-mc-launcher only exposes x86_64-linux packages upstream.
+  ++ lib.optional (pkgs.system == "x86_64-linux")
+    inputs.my-mc-launcher.packages.${pkgs.system}.default;
 
   programs.kitty = {
     enable = true;

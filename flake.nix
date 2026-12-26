@@ -56,6 +56,11 @@
       inputs.pi.follows = "pi";
     };
 
+    my-mc-launcher = {
+      url = "github:srcres258/my-mc-launcher";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # my-nur = {
     #     url = "github:srcres258/nur-packages";
     #     inputs.nixpkgs.follows = "nixpkgs";
@@ -77,6 +82,7 @@
     , yazi
     , zpaper
     , pi
+    , my-mc-launcher
     , # my-nur,
       ...
     }@inputs:

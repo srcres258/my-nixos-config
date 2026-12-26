@@ -112,6 +112,26 @@
         "type": "github"
       }
     },
+    "my-mc-launcher": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798294120,
+        "narHash": "sha256-rUhLYsBzs6TFqkobSx98+TI/pa2h/Qw0RFzhjDGFIpc=",
+        "owner": "srcres258",
+        "repo": "my-mc-launcher",
+        "rev": "d6880c363ef19d257653b59cfabf8d18055f6856",
+        "type": "github"
+      },
+      "original": {
+        "owner": "srcres258",
+        "repo": "my-mc-launcher",
+        "type": "github"
+      }
+    },
     "nixos-hardware": {
       "inputs": {
         "nixpkgs": [
@@ -301,6 +321,7 @@
         "audiorelay": "audiorelay",
         "home-manager": "home-manager",
         "mill-legacy-nixpkgs": "mill-legacy-nixpkgs",
+        "my-mc-launcher": "my-mc-launcher",
         "nixos-hardware": "nixos-hardware",
         "nixos-wsl": "nixos-wsl",
         "nixpkgs": "nixpkgs",
