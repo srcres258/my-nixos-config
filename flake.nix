@@ -5,6 +5,11 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
 
+    lanzaboote = {
+      url = "github:nix-community/lanzaboote/v1.2.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     mill-legacy-nixpkgs.url = "github:NixOS/nixpkgs/de1864217bfa9b5845f465e771e0ecb48b30e02d";
     vscode-legacy-nixpkgs.url = "github:NixOS/nixpkgs/ae67888ff7ef9dff69b3cf0cc0fbfbcd3a722abe";
 
@@ -147,6 +152,8 @@
             inherit system;
             extraModules = [
               ./platforms/native/configuration.nix
+              inputs.lanzaboote.nixosModules.lanzaboote
+              ./modules/security/secure-boot.nix
               ./devices/srcres-desktop/configuration.nix
             ];
           };
