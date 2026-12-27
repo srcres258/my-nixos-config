@@ -40,6 +40,7 @@
     docker-compose
     v4l-utils
     sbctl
+    efitools
   ];
 
   # Allow normal users to mount NTFS filesystems.
