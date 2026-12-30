@@ -111,7 +111,9 @@ in
   ] ++ [
     espeak
 
-    haskellPackages.pandoc-crossref_0_3_25
+    # nixpkgs marks pandoc-crossref broken after a Hydra checkPhase
+    # failure; markUnbroken restores the same derivation as the previous pin.
+    (haskell.lib.markUnbroken haskellPackages.pandoc-crossref_0_3_25)
 
     mediainfo
 
