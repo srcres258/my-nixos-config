@@ -53,8 +53,9 @@ function loadConfig(): Config {
 	};
 }
 
-// agent_end.messages contains only this low-level run, not the whole session.
-// Do not send tool results, tool arguments, images, or reasoning to the suggestion model.
+// Use the compacted session projection after settlement, but send only recent
+// user/assistant text from actual messages (not summaries, tool results, images,
+// tool arguments, or reasoning).
 function contextFor(messages: AgentEndEvent["messages"]): string {
 	return messages
 		.filter((message) => message.role === "user" || message.role === "assistant")
@@ -68,22 +69,29 @@ function contextFor(messages: AgentEndEvent["messages"]): string {
 		.join("\n\n");
 }
 
-function parseSuggestions(message: string): string[] {
+function parseSuggestions(message: string): string[] | undefined {
+	const text = message.trim().replace(/^```(?:json)?\s*|\s*```$/g, "");
+	const start = text.indexOf("[");
+	const end = text.lastIndexOf("]");
+	if (start < 0 || end < start) return;
 	try {
-		const array = JSON.parse(message.trim().replace(/^```(?:json)?\s*|\s*```$/g, ""));
-		return Array.isArray(array) ? array.filter((item): item is string => typeof item === "string") : [];
+		const array: unknown = JSON.parse(text.slice(start, end + 1));
+		return Array.isArray(array) ? array.filter((item): item is string => typeof item === "string") : undefined;
 	} catch {
-		return [];
+		return;
 	}
 }
 
 function sanitize(text: string, maxChars: number): string | undefined {
 	const clean = text.trim().replace(/^['"“”‘’]+|['"“”‘’]+$/g, "").trim();
-	if (!clean || Array.from(clean).length > maxChars || /[\r\n*]/.test(clean) || /^[-•]\s/.test(clean)) return;
+	if (!clean || /[\r\n*]/.test(clean) || /^[-•]\s/.test(clean)) return;
 	// The upstream whitespace-based single-word check rejects natural Chinese.
 	if (!/\p{Script=Han}/u.test(clean) && !clean.startsWith("/") && clean.split(/\s+/).length < 2 && !/^(yes|no|ok|sure|continue|stop)$/i.test(clean)) return;
 	if (/^(done|nothing to suggest|no suggestion|api error:)/i.test(clean)) return;
-	return clean;
+	const chars = Array.from(clean);
+	if (chars.length <= maxChars) return clean;
+	if (maxChars === 1) return chars[0];
+	return `${chars.slice(0, maxChars - 1).join("").trimEnd()}…`;
 }
 
 export default function suggestionCommands(pi: ExtensionAPI) {
@@ -157,14 +165,17 @@ export default function suggestionCommands(pi: ExtensionAPI) {
 	pi.on("agent_start", (_event, ctx) => { clear(ctx); });
 	pi.on("input", (_event, ctx) => { clear(ctx); });
 	pi.on("session_shutdown", (_event, ctx) => { clear(ctx); });
-	pi.on("agent_end", (event, ctx) => {
-		if (ctx.mode !== "tui") return;
+	pi.on("agent_settled", (event, ctx) => {
+		if (ctx.mode !== "tui" || event.aborted) return;
 		clear(ctx);
 		let config: Config;
 		try { config = loadConfig(); }
 		catch (error) { ctx.ui.notify(`Invalid suggestion config: ${String(error)}`, "warning"); return; }
 		if (!config.enabled || ctx.hasPendingMessages() || ctx.ui.getEditorText().trim()) return;
-		const context = contextFor(event.messages);
+		const messages = ctx.sessionManager.buildSessionProjection().entries
+			.filter(({ sourceEntry }) => sourceEntry.type === "message")
+			.flatMap(({ messages }) => messages);
+		const context = contextFor(messages);
 		if (!context.trim()) return;
 		const [provider, ...idParts] = config.model.split("/");
 		const model = config.model === "default" ? ctx.model : ctx.modelRegistry.find(provider, idParts.join("/")) ?? ctx.model;
@@ -183,13 +194,30 @@ export default function suggestionCommands(pi: ExtensionAPI) {
 				}, { maxTokens: config.maxTokens, reasoning: model.reasoning ? "minimal" : undefined, signal: controller.signal }).result();
 				if (id !== generationId || controller.signal.aborted) return;
 				if (ctx.hasPendingMessages() || ctx.ui.getEditorText().trim()) { clear(ctx); return; }
+				if (response.stopReason !== "stop" && response.stopReason !== "length") {
+					clear(ctx);
+					ctx.ui.notify(`Suggestions unavailable (${response.stopReason}).`, "warning");
+					return;
+				}
 				const text = response.content.filter((part) => part.type === "text").map((part) => part.text).join("");
-				const items = [...new Set(parseSuggestions(text).map((item) => sanitize(item, config.maxChars)).filter((item): item is string => !!item))]
+				const parsed = parseSuggestions(text);
+				const items = [...new Set((parsed ?? []).map((item) => sanitize(item, config.maxChars)).filter((item): item is string => !!item))]
 					.slice(0, config.maxSuggestions);
-				if (response.stopReason !== "stop" || !items.length) { clear(ctx); return; }
+				if (!items.length) {
+					clear(ctx);
+					if (parsed === undefined || parsed.length) {
+						ctx.ui.notify(`Suggestions unavailable (invalid or unusable response; ${response.stopReason}).`, "warning");
+					} else {
+						ctx.ui.notify("Suggestion model returned no candidates.", "info");
+					}
+					return;
+				}
 				show(ctx, items);
 			} catch {
-				if (id === generationId) clear(ctx); // Best effort; never interrupt the main agent.
+				if (id === generationId) {
+					clear(ctx);
+					ctx.ui.notify("Suggestion request failed.", "warning");
+				}
 			}
 		})();
 	});
