@@ -97,13 +97,11 @@
               export CCACHE_SLOPPINESS=random_seed
               export CCACHE_DIR=/var/cache/ccache
               export CCACHE_UMASK=007
-              if [ ! -d "$CCACHE_DIR" ]; then
-                echo "ccache directory '$CCACHE_DIR' does not exist" >&2
-                exit 1
-              fi
-              if [ ! -w "$CCACHE_DIR" ]; then
-                echo "ccache directory '$CCACHE_DIR' is not writable" >&2
-                exit 1
+              if [ ! -d "$CCACHE_DIR" ] || [ ! -w "$CCACHE_DIR" ]; then
+                # The cache directory only exists on the Pi itself; CI runners
+                # and fresh build sandboxes must not fail just because ccache
+                # has nowhere to write. Bypass the cache instead.
+                export CCACHE_DISABLE=1
               fi
             '';
           };
