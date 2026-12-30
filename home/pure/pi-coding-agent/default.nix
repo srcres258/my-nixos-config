@@ -72,7 +72,12 @@ let
       "npm:pi-chatgpt-limit@0.3.1"
       "npm:@ramarivera/pi-prompt-maestro@0.0.1"
       "npm:pi-ask-user@0.18.0"
+      "npm:@adeildo/pi-diagrams@7.3.3"
     ];
+
+    # pi-diagrams renders Mermaid blocks itself; Pi's built-in mermaid
+    # transformer would otherwise consume them first.
+    markdown.mermaid = "off";
   };
   piSettingsBaseline = pkgs.writeText "pi-settings-baseline.json"
     (builtins.toJSON piSettings);
