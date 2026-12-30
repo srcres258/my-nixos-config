@@ -90,8 +90,6 @@ in
     extraConfig = ''
       PATH="${lib.makeBinPath [ pkgs.ydotool ]}:$PATH" ${config.home.homeDirectory}/.local/bin/numlock-on &
 
-      ${config.home.homeDirectory}/.local/bin/damblocks --fifo &
-
       i=0
       while [ "$i" -lt 50 ] && [ ! -p "''${XDG_RUNTIME_DIR}/damblocks.fifo" ]; do
         i=$((i + 1))
@@ -100,6 +98,32 @@ in
 
       ${pkgs.nur.repos.srcres258.kwm}/bin/kwm &
     '';
+  };
+
+  systemd.user.services.damblocks = {
+    Unit = {
+      Description = "kwm status bar daemon";
+      PartOf = [ "river-session.target" ];
+    };
+
+    Service = {
+      ExecStart = "${config.home.homeDirectory}/.local/bin/damblocks --fifo";
+      Restart = "on-failure";
+      RestartSec = 1;
+      Environment = [
+        "PATH=${lib.makeBinPath (with pkgs; [
+          bash
+          coreutils
+          gawk
+          gnused
+          procps
+        ])}"
+      ];
+    };
+
+    Install = {
+      WantedBy = [ "river-session.target" ];
+    };
   };
 
   systemd.user.services.ydotoold = {
