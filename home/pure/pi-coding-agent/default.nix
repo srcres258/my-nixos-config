@@ -46,6 +46,7 @@ let
     pi-gpt-conv-decode =
       inputs.pi-gpt-conv-decode.packages.${system}.default;
     "pi-gpg-signing.ts" = ./pi-gpg-signing.ts;
+    "suggestion-commands.ts" = ./suggestion-commands.ts;
   };
 
   mkExtensionLink = name: source:
@@ -66,8 +67,8 @@ let
     defaultProvider = "deepseek";
     defaultModel = "deepseek-flash";
 
-    # Pin npm packages published from GitHub repositories. Using Pi's native
-    # package installer keeps dependencies and updates npm-managed.
+    # Pin Pi extension packages from npm. Using Pi's native package installer
+    # keeps dependencies and updates npm-managed.
     packages = [
       "npm:pi-chatgpt-limit@0.3.1"
       "npm:@ramarivera/pi-prompt-maestro@0.0.1"
@@ -82,6 +83,25 @@ let
   piSettingsBaseline = pkgs.writeText "pi-settings-baseline.json"
     (builtins.toJSON piSettings);
   piSettingsPath = "${config.home.homeDirectory}/.pi/agent/settings.json";
+
+  # The local suggestion extension reads this writable config on each turn.
+  # Seed it only once: edits to maxSuggestions must survive future switches.
+  suggestionConfig = pkgs.writeText "suggestion-commands-config.json" (builtins.toJSON {
+    enabled = true;
+    model = "default";
+    maxChars = 50;
+    maxTokens = 1024;
+    maxSuggestions = 3;
+  });
+  suggestionConfigPath =
+    "${config.home.homeDirectory}/.pi/agent/extensions/suggestion-commands.json";
+
+  # The local extension never takes over the editor, so Umi can keep its
+  # original editor layout. Preserve every other furry-partner preference.
+  furryPartnerConfigBaseline = pkgs.writeText "pi-furry-partner-config-baseline.json"
+    (builtins.toJSON { layout = "editor"; });
+  furryPartnerConfigPath =
+    "${config.xdg.configHome}/pi-furry-partner/config.json";
 in
 {
   home.packages = [ inputs.pi.packages.${pkgs.system}.default ];
@@ -93,31 +113,40 @@ in
       "${piExtensions.pi-furry-partner}/themes/pi-furry-night.json";
   };
 
-  # ── Activation: merge the Nix baseline into the Pi-written settings file ──
+  # ── Activation: merge the Nix baselines into Pi-written settings files ──
   home.activation.initPiSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    TARGET="${piSettingsPath}"
-    BASELINE="${piSettingsBaseline}"
+    mergeJsonBaseline() {
+      NAME="$1"
+      TARGET="$2"
+      BASELINE="$3"
 
-    mkdir -p "$(dirname "$TARGET")"
-    if [ ! -f "$TARGET" ]; then
-      # First run: seed the file from the baseline alone.
-      install -m 0644 "$BASELINE" "$TARGET"
-    else
-      # Subsequent runs: recursive merge, baseline keys override.
-      TMP="$(mktemp "$TARGET.XXXXXX")"
-      if ${pkgs.jq}/bin/jq -s '.[0] * .[1]' "$TARGET" "$BASELINE" > "$TMP"; then
-        chmod 644 "$TMP"
-        # Only replace on a real change, so the mtime stays put otherwise.
-        if cmp -s "$TMP" "$TARGET"; then
-          rm -f "$TMP"
-        else
-          mv "$TMP" "$TARGET"
-        fi
+      mkdir -p "$(dirname "$TARGET")"
+      if [ ! -f "$TARGET" ]; then
+        # First run: seed the file from the baseline alone.
+        install -m 0644 "$BASELINE" "$TARGET"
       else
-        rm -f "$TMP"
-        echo "initPiSettings: could not parse $TARGET as JSON, leaving it untouched" >&2
-        exit 1
+        # Subsequent runs: recursive merge, baseline keys override.
+        TMP="$(mktemp "$TARGET.XXXXXX")"
+        if ${pkgs.jq}/bin/jq -s '.[0] * .[1]' "$TARGET" "$BASELINE" > "$TMP"; then
+          chmod 644 "$TMP"
+          # Only replace on a real change, so the mtime stays put otherwise.
+          if cmp -s "$TMP" "$TARGET"; then
+            rm -f "$TMP"
+          else
+            mv "$TMP" "$TARGET"
+          fi
+        else
+          rm -f "$TMP"
+          echo "$NAME: could not parse $TARGET as JSON, leaving it untouched" >&2
+          exit 1
+        fi
       fi
+    }
+
+    mergeJsonBaseline initPiSettings "${piSettingsPath}" "${piSettingsBaseline}"
+    if [ ! -e "${suggestionConfigPath}" ]; then
+      install -m 0644 "${suggestionConfig}" "${suggestionConfigPath}"
     fi
+    mergeJsonBaseline initFurryPartnerConfig "${furryPartnerConfigPath}" "${furryPartnerConfigBaseline}"
   '';
 }
