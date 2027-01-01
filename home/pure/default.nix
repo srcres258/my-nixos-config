@@ -21,6 +21,7 @@ in
     ./gh.nix
     ./codex.nix
     ./neomutt.nix
+    ./atuin.nix
 
     ./texlive
     ./yazi
