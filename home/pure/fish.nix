@@ -16,6 +16,21 @@
       # when someone reads the output; `catp` pages through bat itself.
       cat = "bat --paging=never";
       catp = "bat";
+
+      gb = "git branch -v";
+      gs = "git status --short";
+      gd = "git diff";
+      gl = "git log --oneline --graph";
+
+      js = "jj status";
+      jn = "jj new";
+      jd = "jj describe";
+
+      nd = "nix develop .# --log-format bar-with-logs";
+      sc  = "systemctl";
+      scu = "systemctl --user";
+      jc  = "journalctl";
+      jcu = "journalctl --user";
     };
 
     interactiveShellInit = ''
@@ -25,7 +40,7 @@
       set fish_cursor_insert      line       blink
       set fish_cursor_replace_one underscore blink
       set fish_cursor_visual      block
-      
+
       # ===== 语法高亮配色 =====
       set -U fish_color_command       brblue          # 命令名 + sudo/precommand (粗体蓝)
       set -U fish_color_keyword       brcyan --bold   # if/for/while/function 关键字
