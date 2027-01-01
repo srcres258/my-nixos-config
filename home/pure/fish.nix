@@ -24,7 +24,8 @@
 
       js = "jj status";
       jn = "jj new";
-      jd = "jj describe";
+      jde = "jj describe";
+      jdi = "jj diff";
 
       nd = "nix develop .# --log-format bar-with-logs";
       sc  = "systemctl";
