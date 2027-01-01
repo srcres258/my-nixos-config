@@ -19,7 +19,6 @@ in
     ./jujutsu.nix
     ./fish.nix
     ./gh.nix
-    ./codex.nix
     ./neomutt.nix
     ./atuin.nix
 
